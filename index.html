@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Olivia Fan</title>
+<meta name="description" content="Olivia Fan: robot learning and perception projects. Humanoid soccer, robot air hockey, and an underwater vehicle.">
+<meta property="og:title" content="Olivia Fan">
+<meta property="og:description" content="Robot learning and perception projects: humanoid soccer, robot air hockey, and an underwater vehicle.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<script>
+  // Apply a saved light/dark choice before the first paint.
+  try {
+    var saved = localStorage.getItem('theme');
+    if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <main>
+    <nav class="top" aria-label="Sections">
+      <ul>
+        <li><a href="#projects" data-spy="projects">Projects</a></li>
+        <li><a href="#publications" data-spy="publications">Publications</a></li>
+        <li><a href="#teaching" data-spy="teaching">Teaching</a></li>
+      </ul>
+      <button type="button" class="pill" id="theme" aria-label="Switch theme">Dark</button>
+    </nav>
+
+    <header>
+      <h1>Olivia Fan</h1>
+      <p class="lede">I work on robot learning and perception: humanoid soccer, robot air hockey, and an underwater vehicle.</p>
+      <p class="where">Student researcher at UNSW Sydney. Based in Sydney, Australia.</p>
+      <nav class="contact" aria-label="Contact">
+        <a href="mailto:fangfei.fan@unsw.edu.au">fangfei.fan@unsw.edu.au</a>
+        <a href="https://github.com/TroublemaKer-6">GitHub <span>↗</span></a>
+        <a href="https://www.linkedin.com/in/fangfei-fan/">LinkedIn <span>↗</span></a>
+        <a href="https://oliviaff.dev/BackProp/">BackProp <span>→</span></a>
+      </nav>
+    </header>
+
+    <section id="projects" aria-labelledby="projects-h">
+      <h2 id="projects-h">Projects</h2>
+
+      <article class="reveal" data-topics="learning">
+        <h3 class="has-logo"><img class="logo" src="assets/logo-airhockey.svg" alt="" width="40" height="40"><span><a class="title" href="airhockey.html">Linear recurrent memory for robot air hockey</a></span></h3>
+        <p class="meta"><a href="https://unswei.github.io/">Embodied Intelligence &amp; Collective Robotics Lab</a>, UNSW Sydney · 2026 · Published at ACRA 2026</p>
+        <p class="text">A robot arm defends its goal in simulated air hockey while the puck is hidden for up to 400 ms. A student with a fully linear memory matches GRU-64 and its DreamerV3 teacher, with 88% fewer recurrent-core parameters.</p>
+        <a class="preview" href="airhockey.html">
+          <img src="assets/airhockey-slide.webp" width="1800" height="1013" alt="ACRA 2026 slide in comic style, four panels. One: the robot loses puck tracking for 400 ms. Two: a small student copies the DreamerV3 teacher, then gets one round of corrections. Three: save rates at a 400 ms blackout, linear memory 98.3%, DreamerV3 98.2%, GRU-64 97.8%, 10-step history 86.0%, no memory 44.4%. Four: the linear memory saves as well as the GRU with 88% fewer core parameters.">
+          <small><b>Open the project page</b> for the demo and results.</small>
+        </a>
+        <p class="tags">DreamerV3 · DAgger · MuJoCo · PyTorch · Docker</p>
+        <p class="links">
+          <a href="airhockey.html">Project page <span>→</span></a>
+          <a href="https://arxiv.org/abs/2609.39151">Paper <span>↗</span></a>
+          <a href="https://github.com/unswei/airhockey-distillation">Code <span>↗</span></a>
+        </p>
+      </article>
+
+      <article class="reveal" data-topics="learning perception systems">
+        <h3 class="has-logo"><img class="logo" src="assets/logo-robocup.svg" alt="" width="40" height="40"><span>Humanoid robot soccer: goalkeeper and vision <span class="now">In progress</span></span></h3>
+        <p class="meta"><a href="https://robotics.cse.unsw.edu.au/projects/runswift/">rUNSWift, UNSW RoboCup Soccer Team</a> · 2025 to now</p>
+        <p class="text">Goalkeeper and vision for the team's Booster K1 humanoid. I wrote the state-machine goalkeeper in ROS 2 and am now training a reinforcement learning policy to replace it. The vision pipeline runs detection and segmentation in real time on a Jetson Orin Nano. Models are trained on RunPod GPUs.</p>
+        <figure class="replay">
+          <a class="replay-start" href="goalie/" data-embed="goalie/?embed=1">
+            <img src="assets/goalie-replay.webp" alt="A humanoid robot goalkeeper blocks a ball in front of a small goal on a green field." width="1600" height="900" loading="lazy">
+            <span class="play"><i aria-hidden="true">▶</i> Play with the keeper</span>
+          </a>
+          <figcaption>A dumb early policy, for fun. Click to shoot, drag to look around.</figcaption>
+        </figure>
+        <p class="tags">Reinforcement learning · mjlab · MuJoCo · Object detection · Segmentation · Jetson Orin Nano · RunPod · ROS 2</p>
+      </article>
+
+      <article class="reveal" data-topics="perception systems">
+        <h3 class="has-logo"><img class="logo" src="assets/logo-auv.svg" alt="" width="40" height="40"><span>Autonomous underwater vehicle <span class="now">In progress</span></span></h3>
+        <p class="meta">Independent team project · 2026</p>
+        <p class="text">A small team's underwater robot: ROS 2 and MAVROS in Docker on a Raspberry Pi 4 with BlueOS. I work on EKF SLAM and optical-flow localization, plus hardware: CAD parts and a 3D-printed thruster repair.</p>
+        <figure>
+          <video controls muted loop playsinline preload="none" poster="assets/auv-pool-test.webp" width="960" height="540">
+            <source src="assets/auv-pool-test.mp4" type="video/mp4">
+          </video>
+          <figcaption>Pool test: forward, turn, back, emergency stop.</figcaption>
+        </figure>
+        <p class="tags">ROS 2 · MAVROS · Docker · BlueOS · EKF SLAM · Optical flow · CAD</p>
+      </article>
+
+      <article class="reveal" data-topics="writing">
+        <h3 class="has-logo"><img class="logo" src="assets/logo-backprop.webp" alt="" width="43" height="40"><span>BackProp: paper walkthroughs</span></h3>
+        <p class="meta">Personal site · 2026</p>
+        <p class="text">Step-by-step walkthroughs of papers and code I study: vision transformers, a RoboCup champion team's perception code, and optical flow.</p>
+        <p class="links">
+          <a href="https://oliviaff.dev/BackProp/">Read BackProp <span>→</span></a>
+        </p>
+      </article>
+    </section>
+
+    <section id="publications" aria-labelledby="publications-h" class="reveal">
+      <h2 id="publications-h">Publications</h2>
+      <ul class="list">
+        <li>
+          <em>Linear Recurrent Memory Suffices to Distil a World-Model Policy for Robot Air Hockey</em>
+          <small>F. O. Fan and O. Obst. Australasian Conference on Robotics and Automation (ACRA), 2026. <a href="https://arxiv.org/abs/2609.39151">arXiv:2609.39151</a></small>
+        </li>
+        <li>
+          <em>Compressing Probabilistic Almost-Linear Recurrent Networks Without Refitting</em>
+          <small>F. O. Fan and O. Obst. Under review at ESANN 2027. <a href="https://arxiv.org/abs/2611.34203">arXiv:2611.34203</a></small>
+        </li>
+      </ul>
+    </section>
+
+    <section id="teaching" aria-labelledby="teaching-h" class="reveal">
+      <h2 id="teaching-h">Teaching</h2>
+      <ul class="list">
+        <li>
+          <em>Tutor, UNSW Sydney</em>
+          <small>2024 to now</small>
+          <ul class="courses">
+            <li><b>COMP3431</b> Robotic Software Architecture (ROS 2)</li>
+            <li><b>COMP9414</b> Artificial Intelligence</li>
+            <li><b>COMP9024</b> Data Structures and Algorithms</li>
+          </ul>
+        </li>
+        <li>
+          <em>AI Camp</em>
+          <small>Sep 2026 to now</small>
+          <p class="note">Teaching school students Python, AI and robotics.</p>
+        </li>
+        <li>
+          <em>GPN</em>
+          <small>Jul 2025 to now</small>
+          <p class="note">Teaching school students Python.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="more-h" class="reveal">
+      <h2 id="more-h">More</h2>
+      <ul class="rows">
+        <li><a href="https://oliviaff.dev/BackProp/"><b>BackProp <i>paper walkthroughs</i></b> <span>→</span></a></li>
+        <li><a href="https://oliviaff.dev/python-playground/"><b>Python Playground</b> <span>→</span></a></li>
+        <li><a href="https://github.com/TroublemaKer-6"><b>GitHub</b> <span>↗</span></a></li>
+      </ul>
+    </section>
+  </main>
+  <footer>© 2026 Olivia Fan</footer>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

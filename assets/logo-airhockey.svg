@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7 -7 134 134" role="img" aria-label="A blindfolded air hockey mallet, sweating, as a puck flies past">
+  <defs>
+    <filter id="halo" x="-15%" y="-15%" width="130%" height="130%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="fat"/>
+      <feFlood flood-color="#fff"/><feComposite in2="fat" operator="in" result="rim"/>
+      <feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#halo)" fill="#fff" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- mallet body and handle -->
+    <circle cx="50" cy="70" r="36"/>
+    <path d="M32,40 C32,22 68,22 68,40 C68,48 32,48 32,40 Z"/>
+    <!-- blindfold with knot -->
+    <path d="M15,62 C36,54 64,54 85,62 L84,76 C64,68 36,68 16,76 Z" fill="#000"/>
+    <path d="M15,66 L5,57 M15,70 L4,76" fill="none"/>
+    <!-- mouth -->
+    <path d="M36,90 q5,-6 10,0 t10,0 t8,0" fill="none" stroke-width="4"/>
+    <!-- sweat -->
+    <path d="M90,36 C94,44 98,47 98,52 a8,8 0 0 1 -16,0 C82,47 86,44 90,36 Z" stroke-width="4"/>
+    <!-- puck with speed lines -->
+    <ellipse cx="100" cy="98" rx="13" ry="8" fill="#000"/>
+    <path d="M70,112 H84 M76,104 H86" fill="none" stroke-width="4"/>
+    <!-- question mark -->
+    <path d="M100,8 c8,-6 16,4 6,10 l-2,5" fill="none" stroke-width="4.5"/>
+    <circle cx="104" cy="31" r="1.5" fill="#000" stroke-width="3"/>
+  </g>
+</svg>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Linear recurrent memory for robot air hockey · Olivia Fan</title>
+<meta name="description" content="A fully linear recurrent student matches GRU-64 and the DreamerV3 teacher through 400 ms of lost puck tracking, with 88% fewer recurrent-core parameters. ACRA 2026.">
+<meta property="og:title" content="Linear recurrent memory for robot air hockey">
+<meta property="og:description" content="A fully linear recurrent student matches GRU-64 and the DreamerV3 teacher through 400 ms of lost puck tracking. ACRA 2026.">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<script>
+  // Apply a saved light/dark choice before the first paint.
+  try {
+    var saved = localStorage.getItem('theme');
+    if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <main class="detail">
+    <nav class="top" aria-label="Site">
+      <a class="back" href="index.html">← Olivia Fan</a>
+      <button type="button" class="pill" id="theme" aria-label="Switch theme">Dark</button>
+    </nav>
+
+    <svg class="fig" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">
+      <defs>
+        <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="f-dot"/></marker>
+        <g id="g-silu"><circle r="10" class="f-open"/><path d="M-6,3 C-1,4.5 1,2 5.5,-5" class="f-ln"/></g>
+        <g id="g-tanh"><circle r="10" class="f-open"/><path d="M-6,4 C0,4 0,-4 6,-4" class="f-ln"/></g>
+        <g id="p-t"><rect width="20" height="20" rx="2" class="f-mem"/><text x="10" y="14.5" text-anchor="middle" class="f-txt f-inv f-b">T</text></g>
+        <g id="p-s"><rect x=".75" y=".75" width="18.5" height="18.5" rx="2" class="f-open"/><text x="10" y="14.5" text-anchor="middle" class="f-txt f-b">S</text></g>
+        <g id="p-data"><rect x="6" y="0" width="22" height="16" rx="2" class="f-open"/><rect x="3" y="3" width="22" height="16" rx="2" class="f-open"/><rect x="0" y="6" width="22" height="16" rx="2" class="f-open"/><path d="M4,17 l4,-5 3,3 5,-6 3,3" class="f-ln f-thin"/></g>
+      </defs>
+    </svg>
+
+    <header>
+      <img class="logo big" src="assets/logo-airhockey.svg" alt="" width="84" height="84">
+      <p class="kicker">ACRA 2026 · F. Olivia Fan and Oliver Obst · <a href="https://unswei.github.io/">Embodied Intelligence &amp; Collective Robotics Lab</a>, UNSW Sydney</p>
+      <h1>Linear Recurrent Memory Suffices to Distil a World-Model Policy for Robot Air Hockey</h1>
+      <p class="lede">A fully linear recurrent student matches GRU-64 and the DreamerV3 teacher through 400 ms of lost puck tracking, with 88% fewer recurrent-core parameters.</p>
+      <nav class="contact" aria-label="Paper and code">
+        <a href="https://arxiv.org/abs/2609.39151">Paper <span>↗</span></a>
+        <a href="https://github.com/unswei/airhockey-distillation">Code <span>↗</span></a>
+      </nav>
+    </header>
+
+    <section aria-labelledby="s1">
+      <h2 id="s1"><b>1</b>Question</h2>
+      <p class="claim">Does memory-dependent control need nonlinear recurrent dynamics?</p>
+      <p class="text">A defender that loses sight of the puck must act from memory. How simple can the update of that memory be?</p>
+    </section>
+
+    <section aria-labelledby="s2">
+      <h2 id="s2"><b>2</b>Task</h2>
+      <p class="claim">Defend the goal while the puck is hidden.</p>
+      <p class="text">A simulated KUKA iiwa defends its goal against one launched puck (MuJoCo, 50 Hz). Puck velocity is never observed, and tracking is lost for up to 400 ms.</p>
+
+      <h3><i>A</i>One episode in simulation</h3>
+      <figure class="reveal">
+        <img src="assets/airhockey-filmstrip.webp" width="2000" height="265" alt="Four simulator frames of the KUKA arm at the air hockey table: launch, blackout starts, puck hidden, save.">
+        <ol class="frames">
+          <li><b>1 Launch</b><span>Puck visible, 100 ms</span></li>
+          <li><b>2 Blackout starts</b><span>Puck input masked</span></li>
+          <li><b>3 Puck hidden</b><span>Acting from memory</span></li>
+          <li><b>4 Save</b><span>Mallet meets the puck</span></li>
+        </ol>
+      </figure>
+
+      <h3><i>Try it</i>A toy version in your browser</h3>
+      <figure class="demo" id="demo">
+        <canvas width="680" height="300" role="img" aria-label="Toy air hockey table seen from above. A puck is shot at the goal on the left and a defender moves along the goal to block it."></canvas>
+        <div class="demo-controls">
+          <div class="seg" role="group" aria-label="Defender">
+            <button type="button" data-policy="none" aria-pressed="true">No memory</button>
+            <button type="button" data-policy="memory" aria-pressed="false">Linear memory</button>
+          </div>
+          <label class="slider">Tracking lost for <output id="demo-ms">400 ms</output>
+            <input type="range" id="demo-range" min="0" max="500" step="50" value="400">
+          </label>
+          <button type="button" class="pill" id="demo-play">Pause</button>
+        </div>
+        <p class="score">
+          <span data-score="none" class="on"><b>No memory:</b> saved <span>0 of 0</span></span>
+          <span data-score="memory"><b>Linear memory:</b> saved <span>0 of 0</span></span>
+        </p>
+        <figcaption>Click the table to shoot. Grey means the robot cannot see the puck; the cross is where the memory predicts it. A browser toy, not the trained policies.</figcaption>
+      </figure>
+
+      <h3><i>B</i>Why it needs memory: alias pairs</h3>
+      <figure class="reveal" style="max-width: 460px">
+        <svg class="fig" viewBox="0 0 460 150" role="img" aria-label="Two shots cross at the same point when tracking is masked, then go to opposite sides of the goal.">
+          <text x="10" y="14">tracking masked</text>
+          <text x="450" y="14" text-anchor="end">visible history</text>
+          <rect x="10" y="24" width="220" height="116" class="f-shade"/>
+          <rect x="10" y="24" width="440" height="116" class="f-ln"/>
+          <line x1="24" y1="52" x2="24" y2="112" class="f-ln" style="stroke-width:5"/>
+          <path d="M420,62 L230,82" class="f-ln" style="stroke-width:2"/>
+          <path d="M230,82 L44,101.6" class="f-ln f-dash" style="stroke-width:2"/>
+          <path d="M420,102 L230,82" class="f-ln f-grey" style="stroke-width:2"/>
+          <path d="M230,82 L44,62.4" class="f-ln f-grey f-dash" style="stroke-width:2"/>
+          <circle cx="420" cy="62" r="5" class="f-dot"/>
+          <circle cx="420" cy="102" r="5" class="f-mutfill"/>
+          <circle cx="230" cy="82" r="7" class="f-open"/>
+          <text x="34" y="130">goal</text>
+          <text x="250" y="126">same observation</text>
+        </svg>
+        <figcaption>Same observation, opposite sides of the goal.</figcaption>
+      </figure>
+      <p class="text">Two shots look the same when tracking is lost, but need saves on opposite sides. Only the history before the blackout tells them apart.</p>
+
+      <div class="two">
+        <div>
+          <h3><i>C</i>No memory</h3>
+          <div class="bars reveal" aria-label="Save rate at 400 ms, percent">
+            <div class="bar hi" style="--v:96.9"><span>Teacher</span><i></i><b>96.9</b></div>
+            <div class="bar" style="--v:33.3"><span>Memoryless PPO</span><i></i><b>33.3</b></div>
+          </div>
+        </div>
+        <div>
+          <h3><i>D</i>Memory erased</h3>
+          <div class="bars reveal" aria-label="Save rate at 400 ms, percent">
+            <div class="bar hi" style="--v:96.0"><span>State kept</span><i></i><b>96.0</b></div>
+            <div class="bar" style="--v:50.2"><span>Reset at onset</span><i></i><b>50.2</b></div>
+          </div>
+        </div>
+      </div>
+      <p class="tags">Save rate at 400 ms (%).</p>
+      <p class="callout">Without memory the defence fails, and the teacher's own saves depend on its recurrent state.</p>
+    </section>
+
+    <section aria-labelledby="s3">
+      <h2 id="s3"><b>3</b>Method</h2>
+      <p class="claim">Distil one frozen teacher into students with a linear memory.</p>
+
+      <h3><i>A</i>Behavioural distillation</h3>
+      <ol class="steps reveal">
+        <li>
+          <svg class="fig" viewBox="0 0 150 50" aria-hidden="true">
+            <use href="#p-t" x="26" y="15"/><path d="M52,25 H74" class="f-ln" marker-end="url(#ah)"/><use href="#p-data" x="80" y="14"/><text x="114" y="29" class="f-b f-sm">20k</text>
+          </svg>
+          <b>1 Frozen teacher (T) plays</b>DreamerV3, 20,000 episodes
+        </li>
+        <li>
+          <svg class="fig" viewBox="0 0 150 50" aria-hidden="true">
+            <use href="#p-data" x="12" y="14"/><path d="M44,25 H56" class="f-ln" marker-end="url(#ah)"/>
+            <use href="#p-t" x="62" y="3"/><use href="#p-s" x="62" y="27"/>
+            <path d="M86,13 H106" class="f-ln f-dash" marker-end="url(#ah)"/><path d="M86,37 H106" class="f-ln" marker-end="url(#ah)"/>
+            <path d="M114,11 V39 M110,11 H118 M110,39 H118" class="f-ln"/><text x="122" y="29" class="f-b f-sm">MSE</text>
+          </svg>
+          <b>2 Student (S) imitates actions</b>teacher's actions only, no latents
+        </li>
+        <li>
+          <svg class="fig" viewBox="0 0 150 50" aria-hidden="true">
+            <use href="#p-s" x="18" y="20"/><path d="M42,30 H58" class="f-ln" marker-end="url(#ah)"/><use href="#p-data" x="62" y="19"/>
+            <text x="76" y="13" text-anchor="middle" class="f-b f-sm">20k</text>
+            <path d="M112,30 H96" class="f-ln f-dash" marker-end="url(#ah)"/><use href="#p-t" x="116" y="20"/>
+          </svg>
+          <b>3 DAgger-style correction</b>student plays, teacher relabels
+        </li>
+        <li>
+          <svg class="fig" viewBox="0 0 150 50" aria-hidden="true">
+            <use href="#p-data" x="6" y="14"/><text x="38" y="29" class="f-b f-sm">40k</text><path d="M63,25 H73" class="f-ln" marker-end="url(#ah)"/>
+            <g class="f-open"><rect x="76" y="20.5" width="9" height="9"/><rect x="87" y="20.5" width="9" height="9"/><rect x="98" y="20.5" width="9" height="9"/><rect x="109" y="20.5" width="9" height="9"/><rect x="120" y="20.5" width="9" height="9"/></g>
+            <circle cx="140" cy="25" r="6.5" class="f-dot"/><path d="M137,25 l2.2,2.4 4,-4.6" class="f-ln" style="stroke: var(--bg)"/>
+          </svg>
+          <b>4 Retrain and test</b>5 seeds, fresh 225-shot test
+        </li>
+      </ol>
+      <p class="text">In a pilot, one correction round raised the no-blackout save rate from 67.1% to 98.7%.</p>
+
+      <h3><i>B</i>Architecture</h3>
+      <figure class="reveal">
+        <div class="scroll-x figbox"><svg class="fig" viewBox="0 0 680 285" style="min-width: 600px" role="img" aria-label="Model diagram. An encoder maps the 19-value public observation through 64 and 32 units to features. A 64-value linear memory takes the features, the previous state and the previous action. A dashed rank-k branch with tanh is added only when k is at least 1. An action head maps the 96 state and feature values through 64 units to a 2-value command.">
+          <!-- legend -->
+          <text x="10" y="16" class="f-b">Public observation <tspan class="f-mi">o</tspan><tspan class="f-mi f-sub" dy="3">t</tspan></text>
+          <path d="M398,12 H426" class="f-ln f-dash"/>
+          <text x="432" y="16">only if <tspan class="f-mi">k</tspan> ≥ 1</text>
+          <use href="#g-silu" x="530" y="12"/><text x="545" y="16">SiLU</text>
+          <use href="#g-tanh" x="606" y="12"/><text x="621" y="16">tanh</text>
+
+          <!-- encoder -->
+          <path d="M29,24 V112" class="f-ln" marker-end="url(#ah)"/>
+          <rect x="14" y="114" width="30" height="42" rx="2" class="f-blk"/><text x="29" y="139" text-anchor="middle" class="f-b">19</text>
+          <rect x="54" y="92" width="30" height="86" rx="2" class="f-blk"/><text x="69" y="139" text-anchor="middle" class="f-b">64</text>
+          <use href="#g-silu" x="102" y="135"/>
+          <rect x="120" y="106" width="30" height="58" rx="2" class="f-blk"/><text x="135" y="139" text-anchor="middle" class="f-b">32</text>
+          <use href="#g-silu" x="168" y="135"/>
+
+          <!-- features to memory and to the action head -->
+          <path d="M178,135 H268" class="f-ln" marker-end="url(#ah)"/>
+          <path d="M200,135 V56 H505 V83" class="f-ln" marker-end="url(#ah)"/>
+          <circle cx="200" cy="135" r="2.6" class="f-dot"/>
+          <text x="352" y="48" text-anchor="middle">encoded features <tspan class="f-mi">x</tspan><tspan class="f-mi f-sub" dy="3">t</tspan></text>
+          <text x="216" y="127" class="f-mi">x<tspan class="f-sub" dy="3">t</tspan></text>
+
+          <!-- linear memory -->
+          <rect x="270" y="90" width="84" height="90" rx="3" class="f-mem"/>
+          <g class="f-inv"><rect x="281" y="101" width="7" height="7"/><rect x="294" y="115" width="7" height="7"/><rect x="307" y="129" width="7" height="7"/><rect x="320" y="143" width="7" height="7"/><rect x="333" y="157" width="7" height="7"/></g>
+          <text x="346" y="108" text-anchor="end" class="f-inv f-b">64</text>
+          <path d="M354,135 H368" class="f-ln"/>
+          <circle cx="376" cy="135" r="8" class="f-open"/><path d="M372,135 H380 M376,131 V139" class="f-ln"/>
+          <path d="M384,135 H488" class="f-ln" marker-end="url(#ah)"/>
+          <text x="440" y="127" text-anchor="middle">state <tspan class="f-mi">z</tspan><tspan class="f-mi f-sub" dy="3">t</tspan></text>
+
+          <!-- previous state loop -->
+          <path d="M412,135 V228 H240 V155 H268" class="f-ln" marker-end="url(#ah)"/>
+          <circle cx="412" cy="135" r="2.6" class="f-dot"/>
+          <text x="420" y="182" class="f-mi">z<tspan class="f-sub" dy="3">t−1</tspan></text>
+
+          <!-- rank-k branch -->
+          <path d="M252,135 V205 H290" class="f-ln f-dash" marker-end="url(#ah)"/>
+          <circle cx="252" cy="135" r="2.6" class="f-dot"/><circle cx="252" cy="155" r="2.6" class="f-dot"/><circle cx="252" cy="170" r="2.6" class="f-dot"/>
+          <rect x="292" y="193" width="24" height="24" rx="2" class="f-open f-dash"/><text x="304" y="210" text-anchor="middle" class="f-mi">k</text>
+          <path d="M316,205 H328" class="f-ln f-dash"/>
+          <use href="#g-tanh" x="338" y="205"/>
+          <path d="M348,205 H376 V145" class="f-ln f-dash" marker-end="url(#ah)"/>
+
+          <!-- action head -->
+          <rect x="490" y="85" width="30" height="100" rx="2" class="f-blk"/><text x="505" y="139" text-anchor="middle" class="f-b">96</text>
+          <rect x="530" y="92" width="30" height="86" rx="2" class="f-blk"/><text x="545" y="139" text-anchor="middle" class="f-b">64</text>
+          <use href="#g-silu" x="578" y="135"/>
+          <rect x="596" y="118" width="26" height="34" rx="2" class="f-blk"/><text x="609" y="139" text-anchor="middle" class="f-b">2</text>
+          <use href="#g-tanh" x="640" y="135"/>
+          <path d="M650,135 H676" class="f-ln" marker-end="url(#ah)"/>
+          <text x="662" y="124" text-anchor="middle" class="f-mi">a<tspan class="f-sub" dy="3">t</tspan></text>
+
+          <!-- previous action loop -->
+          <path d="M660,135 V252 H226 V170 H268" class="f-ln" marker-end="url(#ah)"/>
+          <circle cx="660" cy="135" r="2.6" class="f-dot"/>
+          <text x="650" y="222" text-anchor="end">previous action</text>
+          <text x="650" y="242" text-anchor="end" class="f-mi">a<tspan class="f-sub" dy="3">t−1</tspan></text>
+
+          <text x="96" y="278" text-anchor="middle" class="f-b f-lg">Encoder</text>
+          <text x="312" y="278" text-anchor="middle" class="f-b f-lg">Linear memory</text>
+          <text x="560" y="278" text-anchor="middle" class="f-b f-lg">Action head</text>
+        </svg></div>
+        <figcaption>Linear memory, plus a dashed rank-k branch when k ≥ 1.</figcaption>
+      </figure>
+
+      <h3><i>C</i>Recurrent update rule</h3>
+      <div class="rule reveal">
+        <div class="lin scroll-x">
+          <small>Linear memory</small>
+          <span class="math">z<sub>t</sub> <span>=</span> A z<sub>t−1</sub> <span>+</span> B<sub>x</sub> x<sub>t</sub> <span>+</span> B<sub>a</sub> a<sub>t−1</sub> <span>+</span> b<sub>z</sub></span>
+        </div>
+        <div class="scroll-x">
+          <small>Rank-k innovation, only when k ∈ {1, 2, 4}</small>
+          <span class="math"><span>+</span> U <span>tanh(</span>V z<sub>t−1</sub> <span>+</span> W<sub>x</sub> x<sub>t</sub> <span>+</span> W<sub>a</sub> a<sub>t−1</sub> <span>+</span> b<sub>r</sub><span>)</span></span>
+        </div>
+        <div class="scroll-x">
+          <small>Stable by construction</small>
+          <span class="math">A <span>= diag(tanh</span> α<span>) ⇒ |</span>A<sub>ii</sub><span>| &lt; 1</span></span>
+        </div>
+      </div>
+      <p class="tags">z<sub>t</sub> state (64), x<sub>t</sub> features (32), a<sub>t</sub> command (2).</p>
+    </section>
+
+    <section aria-labelledby="s4">
+      <h2 id="s4"><b>4</b>Results</h2>
+      <p class="claim">Memory type matters far more than memory complexity.</p>
+
+      <h3><i>A</i>Save rate at 400 ms (%)</h3>
+      <div class="bars reveal">
+        <h4>No recurrent state</h4>
+        <div class="bar" style="--v:44.4"><span>Feed-forward</span><i></i><b>44.4</b></div>
+        <div class="bar" style="--v:86.0"><span>10 steps (200 ms)</span><i></i><b>86.0</b></div>
+        <h4>Recurrent, 64-d state (k = nonlinear rank)</h4>
+        <div class="bar hi" style="--v:98.3"><span>Linear k = 0</span><i></i><b>98.3</b></div>
+        <div class="bar" style="--v:97.9"><span>k = 1</span><i></i><b>97.9</b></div>
+        <div class="bar" style="--v:98.8"><span>k = 2</span><i></i><b>98.8</b></div>
+        <div class="bar" style="--v:98.1"><span>k = 4</span><i></i><b>98.1</b></div>
+        <div class="bar" style="--v:97.8"><span>GRU-64</span><i></i><b>97.8</b></div>
+        <div class="bar open" style="--v:98.2"><span>DreamerV3 teacher</span><i></i><b>98.2</b></div>
+      </div>
+
+      <h3><i>B</i>Paired differences at 400 ms (pp)</h3>
+      <table class="diff reveal">
+        <thead><tr><th>Comparison</th><th>Estimate</th><th>95% interval</th></tr></thead>
+        <tbody>
+          <tr><td>k=0 − feed-forward</td><td>+54.0</td><td>[42.4, 64.4]</td></tr>
+          <tr><td>k=0 − 10-step stack</td><td>+12.4</td><td>[6.4, 19.3]</td></tr>
+          <tr class="hi"><td>k=0 − GRU-64</td><td>+0.5</td><td>[−1.2, 2.5]</td></tr>
+          <tr><td>k=1 − k=0</td><td>−0.4</td><td>[−2.4, 1.1]</td></tr>
+          <tr><td>k=2 − k=0</td><td>+0.4</td><td>[−0.6, 1.8]</td></tr>
+          <tr><td>k=4 − k=0</td><td>−0.2</td><td>[−1.4, 1.0]</td></tr>
+        </tbody>
+      </table>
+      <p class="tags">Recurrent students show no clear difference.</p>
+
+      <h3><i>C</i>Cost: linear k = 0 against GRU-64</h3>
+      <dl class="stats two-up">
+        <div><dt data-count="88" data-dec="0" data-suffix="%">88%</dt><dd>fewer recurrent-core parameters</dd></div>
+        <div><dt data-count="58.5" data-dec="1" data-suffix="%">58.5%</dt><dd>fewer multiply-adds per step</dd></div>
+      </dl>
+
+      <h3><i>D</i>With 5 mm puck noise, 400 ms (%)</h3>
+      <div class="bars reveal">
+        <div class="bar hi" style="--v:98.5"><span>Linear k = 0</span><i></i><b>98.5</b></div>
+        <div class="bar" style="--v:92.9"><span>GRU-64</span><i></i><b>92.9</b></div>
+      </div>
+      <p class="tags">Linear ahead by 5.6 pp [2.8, 9.0], with no retraining.</p>
+
+      <p class="links" style="margin-top: 40px">
+        <a href="https://arxiv.org/abs/2609.39151">Read the paper <span>↗</span></a>
+        <a href="index.html">Back to all projects <span>→</span></a>
+      </p>
+    </section>
+  </main>
+  <footer>© 2026 Olivia Fan · Figures after the ACRA 2026 poster. Simulator from the Robot Air Hockey Challenge.</footer>
+
+<script src="assets/site.js"></script>
+<script src="assets/airhockey-demo.js"></script>
+</body>
+</html>
