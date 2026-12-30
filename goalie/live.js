@@ -2,6 +2,7 @@
 // The viewer (viewer.js) keeps drawing; this file only feeds it frames. See sim.js for the physics and the policy.
 import * as THREE from 'three';
 import { createSim } from './sim.js';
+import { fetchBytes } from './progress.js';
 
 const viewer = window.nusimViewer;
 const hud = document.getElementById('hud');
@@ -10,14 +11,17 @@ const STEP = 0.02;                    // one control step, in seconds
 const say = (text) => { hud.textContent = text; hud.hidden = !text; };
 
 async function start() {
-  say('Loading the live keeper…');
-  const [{ default: loadMujoco }, xml, cfg, bin] = await Promise.all([
+  const onProgress = (event) => say(`Loading the live keeper… ${Math.min(99, Math.floor((100 * event.detail.loaded) / event.detail.total))}%`);
+  window.addEventListener('load-progress', onProgress);
+  const [{ default: loadMujoco }, xml, cfg, bin, wasm] = await Promise.all([
     import('./vendor/mujoco.js'),
     fetch('model.xml').then((r) => r.text()),
     fetch('config.json').then((r) => r.json()),
-    fetch('policy.bin').then((r) => r.arrayBuffer()),
+    fetchBytes('policy.bin', 838888),
+    fetchBytes('vendor/mujoco.wasm', 10117577),
   ]);
-  const mujoco = await loadMujoco();
+  window.removeEventListener('load-progress', onProgress);
+  const mujoco = await loadMujoco({ wasmBinary: new Uint8Array(wasm) });
   const sim = createSim(mujoco, xml, cfg, new Float32Array(bin));
   sim.resetRobot();
   while (!viewer.frames.length) await new Promise((resolve) => setTimeout(resolve, 100)); // the replay brings the scene

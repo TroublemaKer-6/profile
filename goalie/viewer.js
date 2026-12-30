@@ -5,6 +5,7 @@
 // MuJoCo conventions are kept throughout: z is up, quaternions arrive as (w, x, y, z).
 
 import * as THREE from 'three';
+import { fetchBytes } from './progress.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -1739,8 +1740,7 @@ const replayUrl = new URLSearchParams(location.search).get('replay') || 'goalie.
 if (replayUrl) {
   replayMode = true;
   setStatus('replay', 'LOADING');
-  fetch(replayUrl)
-    .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.statusText))))
+  fetchBytes(replayUrl, 3375353)
     .then((buffer) => loadRecording(buffer, ''))
     .catch((error) => setStatus('error', `FAILED TO LOAD: ${error.message}`));
 } else {
