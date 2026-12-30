@@ -302,7 +302,7 @@ article:hover .logo { transform: rotate(-8deg) scale(1.08); }
 .fan {
   display: block; width: clamp(104px, 26vw, 148px); margin: 0 0 24px -8px; padding: 0;
   border: 0; border-radius: 50%; background: none; -webkit-tap-highlight-color: transparent;
-  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 .fan.held { cursor: grabbing; }
 .fan svg { display: block; width: 100%; height: auto; overflow: visible; }

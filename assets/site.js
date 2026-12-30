@@ -102,16 +102,12 @@
     });
   });
 
-  /* ---------- Hero fan: click to switch it on or off, drag or flick the blades to spin them ---------- */
+  /* ---------- Hero fan: slide across it (mouse or finger) and it spins that way; click switches it on or off ---------- */
   var fan = document.getElementById('fan');
   if (fan) {
     var blades = fan.querySelector('.blades');
-    var MOTOR = 520, TOP = 2600;            // degrees per second: running speed, and the fastest a flick can go
-    var angle = 0, omega = 0, on = false, held = null, fanFrame = null, lastTs = 0;
-    var pointerAngle = function (ev) {
-      var box = fan.querySelector('svg').getBoundingClientRect();   // the hub sits at 50%, 42.5% of the drawing
-      return Math.atan2(ev.clientY - (box.top + box.height * 0.425), ev.clientX - (box.left + box.width * 0.5)) * 180 / Math.PI;
-    };
+    var MOTOR = 520, TOP = 2600, GAIN = 2.2;   // running speed and top speed in degrees per second; degrees per pixel of slide
+    var angle = 0, omega = 0, on = false, dir = 1, last = null, pressed = null, fanFrame = null, lastTs = 0;
     var paintFan = function () {
       blades.style.transform = 'rotate(' + angle.toFixed(1) + 'deg)';
       fan.style.setProperty('--breeze', Math.min(1, Math.abs(omega) / MOTOR).toFixed(2));
@@ -119,51 +115,50 @@
     var runFan = function (ts) {
       var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
       lastTs = ts;
-      if (!held) {
-        if (on) omega += (MOTOR - omega) * (1 - Math.exp(-dt * 1.6));   // the motor pulls it back to running speed
-        else omega *= Math.exp(-dt * 1.2);                              // switched off: it coasts to a stop
-        angle = (angle + omega * dt) % 360;
-      }
+      if (on) omega += (dir * MOTOR - omega) * (1 - Math.exp(-dt * 1.6));   // the motor keeps it going the way it was last pushed
+      else omega *= Math.exp(-dt * 1.2);                                    // switched off: it coasts to a stop
+      angle = (angle + omega * dt) % 360;
       paintFan();
-      var idle = !held && !on && Math.abs(omega) < 2;
+      var idle = !on && Math.abs(omega) < 2;
       if (idle) omega = 0;
       fanFrame = idle ? null : requestAnimationFrame(runFan);
     };
     var wakeFan = function () { if (!fanFrame) { lastTs = performance.now(); fanFrame = requestAnimationFrame(runFan); } };
     var setFan = function (next) { on = next; fan.setAttribute('aria-pressed', String(on)); wakeFan(); };
 
+    // Sliding right or down spins it clockwise, left or up the other way. A mouse only has to pass over it.
+    fan.addEventListener('pointermove', function (ev) {
+      var now = performance.now();
+      if (last && now - last.t < 120) {
+        var dx = ev.clientX - last.x, dy = ev.clientY - last.y;
+        var slide = Math.abs(dx) >= Math.abs(dy) ? dx : (ev.pointerType === 'mouse' ? dy : 0);
+        var dt = Math.max(0.008, (now - last.t) / 1000);
+        if (slide) {
+          omega = Math.max(-TOP, Math.min(TOP, 0.7 * omega + 0.3 * (slide / dt) * GAIN));
+          if (Math.abs(slide / dt) > 80) dir = slide > 0 ? 1 : -1;
+          if (pressed) pressed.moved += Math.abs(slide);
+          wakeFan();
+        }
+      }
+      last = { x: ev.clientX, y: ev.clientY, t: now };
+    });
     fan.addEventListener('pointerdown', function (ev) {
       if (ev.button) return;
-      held = { last: pointerAngle(ev), t: performance.now(), moved: 0 };
+      pressed = { moved: 0 };
+      last = { x: ev.clientX, y: ev.clientY, t: performance.now() };
       fan.classList.add('held');
       if (fan.setPointerCapture) fan.setPointerCapture(ev.pointerId);
-      wakeFan();
-    });
-    fan.addEventListener('pointermove', function (ev) {
-      if (!held) return;
-      var now = performance.now(), a = pointerAngle(ev);
-      var step = ((a - held.last + 540) % 360) - 180;                    // shortest way round
-      var dt = Math.max(0.008, (now - held.t) / 1000);
-      held.moved += Math.abs(step);
-      if (held.moved > 6) {                                              // a real drag: the blades follow the pointer
-        angle = (angle + step) % 360;
-        omega = Math.max(-TOP, Math.min(TOP, 0.6 * omega + 0.4 * (step / dt)));
-      }
-      held.last = a; held.t = now;
     });
     var release = function () {
-      if (!held) return;
-      var dragged = held.moved > 6;
-      if (dragged && performance.now() - held.t > 120) omega = 0;        // held still before letting go: no flick
-      held = null;
+      fan.dataset.dragged = pressed && pressed.moved > 8 ? '1' : '';
+      pressed = null; last = null;
       fan.classList.remove('held');
-      fan.dataset.dragged = dragged ? '1' : '';
-      wakeFan();
     };
     fan.addEventListener('pointerup', release);
     fan.addEventListener('pointercancel', release);
+    fan.addEventListener('pointerleave', function () { if (!pressed) last = null; });
     fan.addEventListener('click', function () {
-      if (fan.dataset.dragged) { fan.dataset.dragged = ''; return; }     // the click that ends a drag does not toggle
+      if (fan.dataset.dragged) { fan.dataset.dragged = ''; return; }        // the click that ends a slide does not toggle
       setFan(!on);
     });
     if (!reduce) setFan(true);   // with reduced motion it stays off until someone uses it
