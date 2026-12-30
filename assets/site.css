@@ -269,3 +269,26 @@ article:hover .logo { transform: rotate(-8deg) scale(1.08); }
 .logo.big { display: block; width: 84px; height: 84px; margin: 0 0 18px -6px; }
 @media (prefers-reduced-motion: reduce) { article:hover .logo { transform: none; } }
 .list .note { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--body); }
+
+/* Landing hero: fills the first screen, the sections follow on scroll */
+.hero {
+  position: relative; min-height: calc(100svh - 58px);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 24px 0 104px;
+}
+.hero h1 { font-size: clamp(56px, 15vw, 112px); letter-spacing: -0.04em; line-height: 0.98; }
+.hero .lede { font-size: clamp(19px, 3vw, 24px); margin-top: 28px; }
+.hero .where { margin-top: 14px; }
+.hero .contact { margin-top: 30px; }
+.hero .me { display: block; width: clamp(104px, 24vw, 156px); height: auto; margin: 0 0 26px -8px; transition: transform .25s ease; }
+.hero .me:hover { transform: rotate(-6deg) scale(1.05); }
+.scroll-cue {
+  position: absolute; left: 0; bottom: 30px; display: inline-flex; gap: 8px; align-items: center;
+  font-size: 14px; color: var(--muted); text-decoration: none; transition: color .15s ease;
+}
+.scroll-cue:hover { color: var(--fg); }
+.scroll-cue i { font-style: normal; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(5px); } }
+.hero + section { margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) { .scroll-cue i { animation: none; } .hero .me:hover { transform: none; } }
+.scroll-cue.next { position: static; margin-top: 28px; }
