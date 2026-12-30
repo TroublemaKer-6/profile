@@ -102,27 +102,71 @@
     });
   });
 
-  /* ---------- Hero fan: press to switch it on or off; it spins up and down like a real one ---------- */
+  /* ---------- Hero fan: click to switch it on or off, drag or flick the blades to spin them ---------- */
   var fan = document.getElementById('fan');
-  if (fan && fan.querySelector('.blades').animate) {
+  if (fan) {
     var blades = fan.querySelector('.blades');
-    var spin = blades.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 700, iterations: Infinity });
-    var speed = 0, wanted = 0, fanFrame = null;
-    spin.playbackRate = 0;
-    var runFan = function () {
-      speed += (wanted - speed) * 0.045;
-      if (Math.abs(wanted - speed) < 0.004) speed = wanted;
-      spin.playbackRate = speed;
-      fan.style.setProperty('--breeze', speed.toFixed(2));
-      fanFrame = speed === wanted ? null : requestAnimationFrame(runFan);
+    var MOTOR = 520, TOP = 2600;            // degrees per second: running speed, and the fastest a flick can go
+    var angle = 0, omega = 0, on = false, held = null, fanFrame = null, lastTs = 0;
+    var pointerAngle = function (ev) {
+      var box = fan.querySelector('svg').getBoundingClientRect();   // the hub sits at 50%, 42.5% of the drawing
+      return Math.atan2(ev.clientY - (box.top + box.height * 0.425), ev.clientX - (box.left + box.width * 0.5)) * 180 / Math.PI;
     };
-    var setFan = function (on) {
-      wanted = on ? 1 : 0;
-      fan.setAttribute('aria-pressed', String(on));
-      if (!fanFrame) fanFrame = requestAnimationFrame(runFan);
+    var paintFan = function () {
+      blades.style.transform = 'rotate(' + angle.toFixed(1) + 'deg)';
+      fan.style.setProperty('--breeze', Math.min(1, Math.abs(omega) / MOTOR).toFixed(2));
     };
-    fan.addEventListener('click', function () { setFan(wanted === 0); });
-    if (!reduce) setFan(true);   // with reduced motion it stays off until pressed
+    var runFan = function (ts) {
+      var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+      lastTs = ts;
+      if (!held) {
+        if (on) omega += (MOTOR - omega) * (1 - Math.exp(-dt * 1.6));   // the motor pulls it back to running speed
+        else omega *= Math.exp(-dt * 1.2);                              // switched off: it coasts to a stop
+        angle = (angle + omega * dt) % 360;
+      }
+      paintFan();
+      var idle = !held && !on && Math.abs(omega) < 2;
+      if (idle) omega = 0;
+      fanFrame = idle ? null : requestAnimationFrame(runFan);
+    };
+    var wakeFan = function () { if (!fanFrame) { lastTs = performance.now(); fanFrame = requestAnimationFrame(runFan); } };
+    var setFan = function (next) { on = next; fan.setAttribute('aria-pressed', String(on)); wakeFan(); };
+
+    fan.addEventListener('pointerdown', function (ev) {
+      if (ev.button) return;
+      held = { last: pointerAngle(ev), t: performance.now(), moved: 0 };
+      fan.classList.add('held');
+      if (fan.setPointerCapture) fan.setPointerCapture(ev.pointerId);
+      wakeFan();
+    });
+    fan.addEventListener('pointermove', function (ev) {
+      if (!held) return;
+      var now = performance.now(), a = pointerAngle(ev);
+      var step = ((a - held.last + 540) % 360) - 180;                    // shortest way round
+      var dt = Math.max(0.008, (now - held.t) / 1000);
+      held.moved += Math.abs(step);
+      if (held.moved > 6) {                                              // a real drag: the blades follow the pointer
+        angle = (angle + step) % 360;
+        omega = Math.max(-TOP, Math.min(TOP, 0.6 * omega + 0.4 * (step / dt)));
+      }
+      held.last = a; held.t = now;
+    });
+    var release = function () {
+      if (!held) return;
+      var dragged = held.moved > 6;
+      if (dragged && performance.now() - held.t > 120) omega = 0;        // held still before letting go: no flick
+      held = null;
+      fan.classList.remove('held');
+      fan.dataset.dragged = dragged ? '1' : '';
+      wakeFan();
+    };
+    fan.addEventListener('pointerup', release);
+    fan.addEventListener('pointercancel', release);
+    fan.addEventListener('click', function () {
+      if (fan.dataset.dragged) { fan.dataset.dragged = ''; return; }     // the click that ends a drag does not toggle
+      setFan(!on);
+    });
+    if (!reduce) setFan(true);   // with reduced motion it stays off until someone uses it
   }
 
   /* ---------- Gliding between sections, and the hero drifting away on scroll ---------- */

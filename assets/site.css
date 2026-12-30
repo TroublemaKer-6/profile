@@ -292,7 +292,9 @@ article:hover .logo { transform: rotate(-8deg) scale(1.08); }
 .scroll-cue.next { position: static; margin-top: 28px; }
 
 /* Mascot in the top-left corner; it is also the tab icon */
-.brand { display: block; flex: none; margin: -6px 0 -6px -4px; line-height: 0; }
+.brand { display: flex; align-items: center; gap: 8px; flex: none; margin: -6px 0 -6px -4px; }
+.top .brand b { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); white-space: nowrap; }
+@media (max-width: 560px) { .top .brand b { display: none; } }
 .brand img { width: 36px; height: 36px; transition: transform .3s ease; }
 .brand:hover img { transform: rotate(-12deg) scale(1.1); }
 .top .brand + ul { margin-right: auto; }
@@ -300,7 +302,9 @@ article:hover .logo { transform: rotate(-8deg) scale(1.08); }
 .fan {
   display: block; width: clamp(104px, 26vw, 148px); margin: 0 0 24px -8px; padding: 0;
   border: 0; border-radius: 50%; background: none; -webkit-tap-highlight-color: transparent;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
+.fan.held { cursor: grabbing; }
 .fan svg { display: block; width: 100%; height: auto; overflow: visible; }
 .fan .breeze { opacity: var(--breeze, 0); }
 
