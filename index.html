@@ -9,6 +9,14 @@
 <meta property="og:title" content="Olivia Fan">
 <meta property="og:description" content="Robot learning and perception projects: humanoid soccer, robot air hockey, and an underwater vehicle.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://oliviaff.dev/">
+<meta property="og:image" content="https://oliviaff.dev/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A smiling desk fan with a plaster stuck on its cage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://oliviaff.dev/assets/share.png">
+<link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="assets/fan.svg">
 <script>
   // Apply a saved light/dark choice before the first paint.
@@ -32,7 +40,38 @@
     </nav>
 
     <header class="hero">
-      <img class="me" src="assets/fan.svg" alt="A smiling desk fan with a plaster stuck on its cage" width="148" height="148">
+      <button type="button" class="fan" id="fan" aria-pressed="false" aria-label="Desk fan. Press to switch it on or off.">
+        <svg viewBox="0 0 134 134" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="fan-halo" x="-15%" y="-15%" width="130%" height="130%">
+              <feMorphology in="SourceAlpha" operator="dilate" radius="3.5" result="fat"/>
+              <feFlood flood-color="#fff"/><feComposite in2="fat" operator="in" result="rim"/>
+              <feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <g transform="translate(7 7)" filter="url(#fan-halo)" fill="#fff" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M60,88 V102" fill="none" stroke-width="7"/>
+            <rect x="36" y="101" width="48" height="13" rx="6.5"/>
+            <circle cx="60" cy="50" r="38"/>
+            <g transform="translate(60 50)">
+              <g class="blades" fill="#000" stroke="none">
+                <path d="M0,-12 C-13,-17 -14,-31 -2,-37 C9,-34 13,-21 0,-12 Z"/>
+                <path d="M0,-12 C-13,-17 -14,-31 -2,-37 C9,-34 13,-21 0,-12 Z" transform="rotate(120)"/>
+                <path d="M0,-12 C-13,-17 -14,-31 -2,-37 C9,-34 13,-21 0,-12 Z" transform="rotate(240)"/>
+              </g>
+            </g>
+            <circle cx="60" cy="50" r="15" stroke-width="4"/>
+            <circle cx="54.5" cy="48" r="2" fill="#000" stroke="none"/>
+            <circle cx="65.5" cy="48" r="2" fill="#000" stroke="none"/>
+            <path d="M54,54.5 Q60,60 66,54.5" fill="none" stroke-width="3"/>
+            <g transform="rotate(42 89 20)" stroke-width="3.5">
+              <rect x="74" y="13.5" width="30" height="13" rx="6.5"/>
+              <rect x="84" y="15.5" width="10" height="9" rx="2" stroke-width="2.5"/>
+            </g>
+            <path class="breeze" d="M105,47 h11 M107,59 h10" fill="none" stroke-width="4"/>
+          </g>
+        </svg>
+      </button>
       <h1>Olivia Fan</h1>
       <p class="lede">I like building things that don’t break (too often)…</p>
       <p class="where">Student researcher at UNSW Sydney. Based in Sydney, Australia.</p>
