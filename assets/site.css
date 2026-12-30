@@ -280,8 +280,6 @@ article:hover .logo { transform: rotate(-8deg) scale(1.08); }
 .hero .lede { font-size: clamp(19px, 3vw, 24px); margin-top: 28px; }
 .hero .where { margin-top: 14px; }
 .hero .contact { margin-top: 30px; }
-.hero .me { display: block; width: clamp(104px, 24vw, 156px); height: auto; margin: 0 0 26px -8px; transition: transform .25s ease; }
-.hero .me:hover { transform: rotate(-6deg) scale(1.05); }
 .scroll-cue {
   position: absolute; left: 0; bottom: 30px; display: inline-flex; gap: 8px; align-items: center;
   font-size: 14px; color: var(--muted); text-decoration: none; transition: color .15s ease;
@@ -290,5 +288,15 @@ article:hover .logo { transform: rotate(-8deg) scale(1.08); }
 .scroll-cue i { font-style: normal; animation: nudge 1.6s ease-in-out infinite; }
 @keyframes nudge { 50% { transform: translateY(5px); } }
 .hero + section { margin-top: 24px; }
-@media (prefers-reduced-motion: reduce) { .scroll-cue i { animation: none; } .hero .me:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .scroll-cue i { animation: none; } .brand:hover img { transform: none; } }
 .scroll-cue.next { position: static; margin-top: 28px; }
+
+/* Mascot in the top-left corner; it is also the tab icon */
+.brand { display: block; flex: none; margin: -6px 0 -6px -4px; line-height: 0; }
+.brand img { width: 36px; height: 36px; transition: transform .3s ease; }
+.brand:hover img { transform: rotate(-12deg) scale(1.1); }
+.top .brand + ul { margin-right: auto; }
+/* Mascot in the hero */
+.hero .me { display: block; width: clamp(104px, 26vw, 148px); height: auto; margin: 0 0 24px -8px; transition: transform .3s ease; }
+.hero .me:hover { transform: rotate(-10deg) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .hero .me:hover { transform: none; } }
